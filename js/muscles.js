@@ -3,6 +3,9 @@
    Ids are element ids in the Body Atlas SVGs (assets/muscle-map).
    A group with empty ids has no shape in the atlas: it is named but not drawn.
    Muscle illustrations by Ryan Graves, CC BY 4.0, via flutter_body_atlas (Kit G., BSD-3). */
+(function () {
+'use strict';
+var TF = (globalThis.TF = globalThis.TF || {});
 function lr(base) { return [base + '_l', base + '_r']; }
 function all(bases) { return bases.reduce(function (a, b) { return a.concat(lr(b)); }, []); }
 function seq(prefix, n) { var o = []; for (var i = 1; i <= n; i++) o = o.concat(lr(prefix + i)); return o; }
@@ -19,7 +22,7 @@ const QUADS = all(['vastus_lateralis', 'vastus_medialis', 'rectus_femoris']);
 
 function g(key, label, role, ids) { return { key: key, label: label, role: role, ids: ids }; }
 
-export const TF_EXERCISES = [
+const TF_EXERCISES = [
   {
     id: 'biceps-curl', name: 'Biceps Curl', equipment: 'Dumbbells',
     muscles: [
@@ -74,3 +77,5 @@ export const TF_EXERCISES = [
     faults: ['Uneven press']
   }
 ];
+TF.EXERCISES = TF_EXERCISES;
+})();

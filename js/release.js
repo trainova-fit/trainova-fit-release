@@ -4,6 +4,9 @@
    - API error, rate limit, offline or 8 s timeout: buttons still download, details hidden
    - a found result is cached for 10 minutes in sessionStorage
    Added: release date, SHA-256 from the notes, and a short release history. */
+(function () {
+'use strict';
+var TF = (globalThis.TF = globalThis.TF || {});
 
 /* ===== SET ONCE. NOTHING TO EDIT PER RELEASE ===== */
 var CONFIG = {
@@ -160,4 +163,5 @@ var CONFIG = {
   });
 
   readRelease();
+})();
 })();

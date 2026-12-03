@@ -1,8 +1,10 @@
 /* Exercises: selector, muscle chips, muscle map and pinned floating tags.
    Data: muscles.js (window.TF_EXERCISES). Placement maths: pin-place.js (window.TFPin).
    The atlas SVGs load when the section comes near the view. */
-import { TF_EXERCISES } from './muscles.js';
-import { TFPin as Pin } from './pin-place.js';
+(function () {
+'use strict';
+var TF = (globalThis.TF = globalThis.TF || {});
+var TF_EXERCISES = TF.EXERCISES, TFPin = TF.Pin, Pin = TF.Pin;
 
 (function () {
   var data = TF_EXERCISES;
@@ -241,14 +243,21 @@ import { TFPin as Pin } from './pin-place.js';
     s.svg.addEventListener('mouseout', onOut);
     paint();
   }
+  /* Served from a web server: fetch the SVGs. Opened from disk (file://) fetch is blocked, so load js/atlas.js, which holds the same SVGs. */
+  function fromInline() {
+    var sc = document.createElement('script'); sc.src = 'js/atlas.js';
+    sc.onload = function () { ['front', 'back'].forEach(function (side) { if (!sides[side].svg && window.TF_ATLAS) mount(side, window.TF_ATLAS[side]); }); };
+    document.head.appendChild(sc);
+  }
   function load() {
     if (loaded) return; loaded = true;
+    if (location.protocol === 'file:') { fromInline(); return; }
     ['front', 'back'].forEach(function (side) {
       var inline = window.TF_ATLAS && window.TF_ATLAS[side];
       if (inline) { mount(side, inline); return; }
       fetch('assets/muscle-map/atlas-' + side + '.svg').then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
         .then(function (txt) { mount(side, txt); })
-        .catch(function () { sides[side].box.textContent = ''; });
+        .catch(function () { if (!window.TF_ATLAS) fromInline(); });
     });
   }
   if ('IntersectionObserver' in window) {
@@ -257,4 +266,5 @@ import { TFPin as Pin } from './pin-place.js';
   } else load();
   syncSide();
   show(0);
+})();
 })();

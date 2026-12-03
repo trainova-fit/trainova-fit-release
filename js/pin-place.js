@@ -1,4 +1,7 @@
 /* Pure helpers for the pinned muscle tag: no DOM access, so they are unit tested. */
+(function () {
+'use strict';
+var TF = (globalThis.TF = globalThis.TF || {});
 const GAP = 8;
 
 /* Convert a point from viewBox units to figure pixels. */
@@ -39,4 +42,6 @@ function place({ anchor, box, tag, avoid }) {
   return { x: pref === 'left' ? minX : maxX, y, side: pref };
 }
 
-export const TFPin = { toPx, unionBox, place };
+const TFPin = { toPx, unionBox, place };
+TF.Pin = TFPin;
+})();

@@ -1,149 +1,123 @@
-/* Theme, navigation, menu, section reveals and the setup illustration. */
-window.__tfReady = true; /* tells the page script loaded, so the no-motion fallback stays off */
-
+/* Shared page behaviour: phone thickness, menu, theme-aware header, scroll spy,
+   reveal once, count-up once, light and dark mode. */
 (function () {
-  var root = document.documentElement;
-  var reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  var KEY = 'trainova-fit-theme';
+'use strict';
+var TF = (globalThis.TF = globalThis.TF || {});
+window.__tfReady = true; /* the inline 3 s fallback keeps the motion classes */
 
-  /* Theme: one crossfade for the whole page, saved per browser */
-  var tbtns = [].slice.call(document.querySelectorAll('.theme-btn'));
-  function labelTheme() {
-    var dark = root.getAttribute('data-theme') !== 'light';
-    tbtns.forEach(function (b) {
-      b.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-      b.setAttribute('title', dark ? 'Switch to light theme' : 'Switch to dark theme');
-    });
-    var meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.setAttribute('content', dark ? '#06122B' : '#FFFFFF');
+const root = document.documentElement;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+/* Phone thickness: stacked slices behind the body */
+$$('.phone .slices').forEach((box) => {
+  for (let i = 1; i <= 7; i++) {
+    const s = document.createElement('div');
+    s.className = 'slice'; s.style.transform = `translateZ(${-i * 1.4}px)`;
+    box.appendChild(s);
   }
-  labelTheme();
-  tbtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      var apply = function () {
-        root.setAttribute('data-theme', next);
-        try { localStorage.setItem(KEY, next); } catch (e) {}
-        labelTheme();
-      };
-      if (document.startViewTransition && !reduce.matches) document.startViewTransition(apply);
-      else apply();
-    });
+});
+
+/* Light and dark mode. The head script already set data-mode before paint; a choice is saved. */
+const themeBtn = document.querySelector('.theme-btn');
+function syncThemeBtn() {
+  const light = root.dataset.mode === 'light';
+  themeBtn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+}
+if (themeBtn) {
+  syncThemeBtn();
+  themeBtn.addEventListener('click', () => {
+    const next = root.dataset.mode === 'light' ? 'dark' : 'light';
+    const apply = () => { root.dataset.mode = next; syncThemeBtn(); navTheme(true); };
+    try { localStorage.setItem('trainova-fit-theme', next); } catch (e) {}
+    if (document.startViewTransition && !reduce.matches) document.startViewTransition(apply); else apply();
   });
+}
 
-  /* Mobile menu */
-  var menuBtn = document.querySelector('.menu-btn');
-  var panel = document.getElementById('menu-panel');
-  if (panel) [].forEach.call(panel.querySelectorAll('a'), function (a, i) { a.style.setProperty('--i', i); });
-  function setMenu(open) {
-    if (!menuBtn || !panel) return;
-    panel.classList.toggle('open', open);
-    root.classList.toggle('menu-open', open);
-    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    if (open) { var f = panel.querySelector('a'); if (f) f.focus({ preventScroll: true }); }
-  }
-  /* Header gets a hairline once the page scrolls */
-  var hdr = document.querySelector('.hdr'), hdrTick = false;
-  function hdrState() { hdrTick = false; if (hdr) hdr.classList.toggle('scrolled', window.scrollY > 8); }
-  addEventListener('scroll', function () { if (!hdrTick) { hdrTick = true; requestAnimationFrame(hdrState); } }, { passive: true });
-  hdrState();
-
-  /* Close the menu when the layout grows past the menu breakpoint */
-  matchMedia('(min-width: 900px)').addEventListener('change', function (e) { if (e.matches) setMenu(false); });
-
-  if (menuBtn && panel) {
-    menuBtn.addEventListener('click', function () { setMenu(!panel.classList.contains('open')); });
-    panel.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
-    document.addEventListener('keydown', function (e) {
-      if (!panel.classList.contains('open')) return;
-      if (e.key === 'Escape') { setMenu(false); menuBtn.focus({ preventScroll: true }); }
-      if (e.key === 'Tab') {
-        var items = [menuBtn].concat([].slice.call(panel.querySelectorAll('a')));
-        var i = items.indexOf(document.activeElement);
-        if (e.shiftKey && i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
-        else if (!e.shiftKey && i === items.length - 1) { e.preventDefault(); items[0].focus(); }
-      }
-    });
-  }
-
-  [].forEach.call(document.querySelectorAll('.stagger'), function (g) {
-    [].forEach.call(g.children, function (c, i) { c.style.setProperty('--i', Math.min(i, 5)); });
-  });
-
-  if (!('IntersectionObserver' in window)) {
-    [].forEach.call(document.querySelectorAll('.reveal,.stagger,.setup-svg'), function (el) { el.classList.add('in'); });
-    return;
-  }
-
-  /* Active section in the nav */
-  var navLinks = [].slice.call(document.querySelectorAll('.nav ul a[href^="#"]'));
-  var byId = {};
-  navLinks.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
-  var spy = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      navLinks.forEach(function (a) { a.removeAttribute('aria-current'); });
-      var a = byId[e.target.id];
-      if (a) a.setAttribute('aria-current', 'true');
-    });
-  }, { rootMargin: '-45% 0px -50% 0px' });
-  document.querySelectorAll('main > section[id]').forEach(function (s) { spy.observe(s); });
-
-  /* Sections fade up once */
-  var rev = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (e.isIntersecting) { e.target.classList.add('in'); rev.unobserve(e.target); }
-    });
-  }, { threshold: 0.08 });
-  document.querySelectorAll('.reveal,.stagger,.setup-svg').forEach(function (el) {
-    if (el.getBoundingClientRect().bottom < 0) el.classList.add('in'); /* already scrolled past, for example after a reload */
-    else rev.observe(el);
-  });
-
-  /* Hero phones start their entrance once the image is decoded, so it never pops in after the motion ends */
-  var phonesEl = document.querySelector('.hero-phones');
-  if (phonesEl) {
-    var showPhones = function () { phonesEl.classList.add('ready'); };
-    var imgs = [].slice.call(phonesEl.querySelectorAll('img')).filter(function (i) { return i.offsetParent !== null; });
-    var decoded = imgs.map(function (i) { return i.decode ? i.decode().catch(function () {}) : Promise.resolve(); });
-    Promise.race([Promise.all(decoded), new Promise(function (r) { setTimeout(r, 1500); })]).then(showPhones);
-  }
-
-  /* Marquee: the viewer can pause it (hover and keyboard focus also pause it) */
-  var mq = document.querySelector('[data-marquee]'), mqBtn = document.querySelector('.marquee-toggle');
-  if (mq && mqBtn) {
-    mqBtn.addEventListener('click', function () {
-      var paused = mq.classList.toggle('paused');
-      mqBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
-      mqBtn.setAttribute('aria-label', paused ? 'Play the scrolling exercise names' : 'Pause the scrolling exercise names');
-    });
-  }
-
-  /* Count-up for the few figures that are true counts. The real number is in the HTML first,
-     so it reads correctly without scripts, with reduced motion, and to screen readers. */
-  var counters = [].slice.call(document.querySelectorAll('[data-count]'));
-  function runCount(el) {
-    var to = +el.getAttribute('data-count'), out = el.querySelector('[aria-hidden]'), t0 = null, dur = 1100;
-    function frame(ts) {
-      if (t0 === null) t0 = ts;
-      var k = Math.min((ts - t0) / dur, 1), e = 1 - Math.pow(1 - k, 4);
-      out.textContent = Math.round(to * e);
-      if (k < 1) requestAnimationFrame(frame);
+/* Mobile menu */
+const menuBtn = document.querySelector('.menu-btn'), panel = document.getElementById('menu-panel');
+function setMenu(open) {
+  panel.classList.toggle('open', open);
+  root.classList.toggle('menu-open', open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  if (open) panel.querySelector('a').focus({ preventScroll: true });
+}
+if (menuBtn && panel) {
+  matchMedia('(min-width: 900px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+  menuBtn.addEventListener('click', () => setMenu(!panel.classList.contains('open')));
+  panel.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', (e) => {
+    if (!panel.classList.contains('open')) return;
+    if (e.key === 'Escape') { setMenu(false); menuBtn.focus({ preventScroll: true }); }
+    if (e.key === 'Tab') {
+      const items = [menuBtn, ...panel.querySelectorAll('a')], i = items.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (!e.shiftKey && i === items.length - 1) { e.preventDefault(); items[0].focus(); }
     }
-    requestAnimationFrame(frame);
-  }
-  if (counters.length && !reduce.matches) {
-    var cio = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        cio.unobserve(e.target); runCount(e.target);
-      });
-    }, { threshold: 0.6 });
-    counters.forEach(function (el) {
-      var out = el.querySelector('[aria-hidden]'); if (!out) return;
-      if (el.getBoundingClientRect().bottom < 0) return; /* already scrolled past: keep the final number */
-      out.textContent = '0'; cio.observe(el);
-    });
-  }
+  });
+}
+
+/* Links to a collapsed panel (#setup, #stuck, #install) open it before the page scrolls there */
+function openTarget(hash) {
+  const el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+  const d = el && (el.tagName === 'DETAILS' ? el : el.querySelector(':scope > details'));
+  if (d) d.open = true;
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (a) openTarget(a.getAttribute('href')); });
+addEventListener('hashchange', () => openTarget(location.hash));
+openTarget(location.hash);
+
+/* Header follows the colour block under it (later blocks slide over the sticky hero, so the last match wins) */
+const hdr = document.querySelector('.hdr'), meta = document.querySelector('meta[name=theme-color]');
+const blocks = $$('section[data-theme], footer[data-theme]');
+let navTick = false;
+function navTheme(force) {
+  navTick = false;
+  let cur = blocks[0];
+  for (const b of blocks) { const r = b.getBoundingClientRect(); if (r.top <= 38 && r.bottom > 38) cur = b; }
+  if (!force && hdr.dataset.theme === cur.dataset.theme) return;
+  hdr.dataset.theme = cur.dataset.theme; panel && (panel.dataset.theme = cur.dataset.theme);
+  meta.content = getComputedStyle(cur).backgroundColor;
+}
+addEventListener('scroll', () => { if (!navTick) { navTick = true; requestAnimationFrame(() => navTheme()); } }, { passive: true });
+addEventListener('resize', () => navTheme());
+navTheme();
+
+/* Active section in the nav */
+const navLinks = $$('.nav a[href^="#"]');
+const spy = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  navLinks.forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + e.target.id));
+}), { rootMargin: '-45% 0px -50% 0px' });
+$$('main > section[id]').forEach((s) => spy.observe(s));
+
+/* Reveal once */
+const rev = new IntersectionObserver((es) => es.forEach((e) => {
+  if (e.isIntersecting) { e.target.classList.add('in'); rev.unobserve(e.target); }
+}), { threshold: 0.15 });
+$$('[data-r]').forEach((el) => { if (el.getBoundingClientRect().bottom < 0) el.classList.add('in'); else rev.observe(el); });
+
+/* Count-up once. The real number is in the HTML (and in a hidden copy for screen readers). */
+function runCount(el) {
+  const to = +el.dataset.count, from = +(el.dataset.from || 0), out = el.querySelector('[aria-hidden]');
+  let t0 = null;
+  requestAnimationFrame(function frame(ts) {
+    if (t0 === null) t0 = ts;
+    const k = Math.min((ts - t0) / 1400, 1), e = 1 - Math.pow(1 - k, 4);
+    out.textContent = Math.round(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(frame);
+  });
+}
+if (!reduce.matches) {
+  const cio = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    cio.unobserve(e.target); runCount(e.target);
+  }), { threshold: 0.6 });
+  $$('[data-count]').forEach((el) => {
+    if (el.getBoundingClientRect().bottom < 0) return;
+    el.querySelector('[aria-hidden]').textContent = el.dataset.from || '0';
+    cio.observe(el);
+  });
+}
 })();
