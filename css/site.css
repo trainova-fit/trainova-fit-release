@@ -172,8 +172,6 @@ h1 em { font-style: normal; color: var(--acc); }
 .go .fade { opacity: 1; transform: none; }
 .go .fade.d1 { transition-delay: .35s; } .go .fade.d2 { transition-delay: .5s; } .go .fade.d3 { transition-delay: .65s; }
 .stage { position: relative; height: min(82vh, 760px); display: grid; place-items: center; perspective: 1800px; }
-#hero .bigword { transition: opacity 1.6s var(--ease) .4s; }
-.js #hero .bigword { opacity: 0; } .go #hero .bigword { opacity: 1; }
 .rig { transform-style: preserve-3d; }
 .js .rig { transform: translateY(90px) rotateY(-38deg) rotateX(8deg) scale(.9); opacity: 0; transition: transform 1.8s var(--ease) .25s, opacity 1s .25s; }
 .go .rig { transform: none; opacity: 1; }
@@ -395,6 +393,5 @@ footer { padding: 48px 0 40px; font-size: 14px; color: var(--mut); z-index: 2; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
   .js .splash { display: none; }
   .js .rig, .js .fade, .js [data-r], .js h1 .ln > span { transform: none !important; opacity: 1 !important; }
-  .js #hero .bigword { opacity: 1; }
   .sc .live::before { animation: none; }
 }
